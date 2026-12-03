@@ -24,8 +24,7 @@ class S {
       'loading': 'Getting your songs ready…',
       'welcome': 'WELCOME',
       'pickLanguage': 'Pick your language',
-      'languageHint':
-          'Used for the whole app. You only choose once, and you can change it anytime in Settings.',
+      'languageHint': 'Used for the whole app. You only choose once, and you can change it anytime in Settings.',
       'english': 'English',
       'arabic': 'العربية',
       'ltr': 'Left to right',
@@ -53,7 +52,8 @@ class S {
       'artistsIn': 'ARTISTS IN {c} · {n}',
       'songsAny': 'SONGS · ANY ARTIST, ANY COUNTRY · {n}',
       'songsFrom': 'SONGS · ARTISTS FROM {c} · {n}',
-      'noArtists': 'No artists match. Try another category or clear the country.',
+      'noArtists':
+          'No artists match. Try another category or clear the country.',
       'noSongs': 'No songs match. Try another spelling, or clear the filters.',
       'typeToSearch': 'Type a song name to search.',
       'error': 'Something went wrong. Check your connection.',
@@ -76,8 +76,7 @@ class S {
       'noChords': 'No chords available for this song.',
       'addChords': 'Add chords',
       'editChords': 'Edit chords',
-      'chordsHelp':
-          'Paste lyrics with chords in ChordPro style, e.g. [G]Amazing [C]grace. Saved on this device.',
+      'chordsHelp': 'Paste lyrics with chords in ChordPro style, e.g. [G]Amazing [C]grace. Saved on this device.',
       'save': 'Save',
       'cancel': 'Cancel',
       'delete': 'Delete',
@@ -102,8 +101,7 @@ class S {
       'custom': 'Custom',
       'clearAll': 'Clear all',
       'clearTitle': 'Clear all history?',
-      'clearBody':
-          'All past searches will be removed from this device. Favorites are not affected.',
+      'clearBody': 'All past searches will be removed from this device. Favorites are not affected.',
       'historyEmpty': 'History is empty',
       'historyEmptyHint': 'Songs you search for will show up here.',
       'noMatches': 'No matches',
@@ -116,8 +114,7 @@ class S {
       'system': 'System',
       'light': 'Light',
       'dark': 'Dark',
-      'themeSystem':
-          'Default. Matches your phone\'s light or dark setting automatically, including on first launch.',
+      'themeSystem': 'Default. Matches your phone\'s light or dark setting automatically, including on first launch.',
       'themeLight': 'Always light, whatever your phone is set to.',
       'themeDark': 'Always dark, whatever your phone is set to.',
       'searchLyrics': 'SEARCH & LYRICS',
@@ -126,8 +123,7 @@ class S {
       'chordsDefault': 'Show chords by default',
       'chordsDefaultHint': 'Show chords above lyrics when available',
       'about': 'ABOUT',
-      'aboutText':
-          'Lyrics come from free community sources (LRCLIB, lyrics.ovh) and may be missing for some songs. Artist countries come from MusicBrainz. Chords appear for songs in the bundled library or ones you add yourself.',
+      'aboutText': 'Lyrics come from free community sources (LRCLIB, lyrics.ovh) and may be missing for some songs. Artist countries come from MusicBrainz. Chords appear for songs in the bundled library or ones you add yourself.',
     },
     'ar': {
       'appName': 'باحث الكلمات',
@@ -135,8 +131,7 @@ class S {
       'loading': 'جاري تجهيز أغانيك…',
       'welcome': 'أهلاً بك',
       'pickLanguage': 'اختر لغتك',
-      'languageHint':
-          'تُستخدم في التطبيق كله. تختارها مرة واحدة ويمكنك تغييرها في أي وقت من الإعدادات.',
+      'languageHint': 'تُستخدم في التطبيق كله. تختارها مرة واحدة ويمكنك تغييرها في أي وقت من الإعدادات.',
       'ltr': 'من اليسار إلى اليمين',
       'rtl': 'العربية · من اليمين إلى اليسار',
       'continue': 'متابعة',
@@ -184,8 +179,7 @@ class S {
       'noChords': 'لا توجد أكوردات لهذه الأغنية.',
       'addChords': 'أضف أكوردات',
       'editChords': 'عدّل الأكوردات',
-      'chordsHelp':
-          'الصق الكلمات مع الأكوردات بصيغة ChordPro مثل [G]نعمة [C]عجيبة. تُحفظ على هذا الجهاز.',
+      'chordsHelp': 'الصق الكلمات مع الأكوردات بصيغة ChordPro مثل [G]نعمة [C]عجيبة. تُحفظ على هذا الجهاز.',
       'save': 'حفظ',
       'cancel': 'إلغاء',
       'delete': 'حذف',
@@ -224,8 +218,7 @@ class S {
       'system': 'النظام',
       'light': 'فاتح',
       'dark': 'داكن',
-      'themeSystem':
-          'الافتراضي. يتبع إعداد هاتفك (فاتح أو داكن) تلقائياً، حتى عند أول تشغيل.',
+      'themeSystem': 'الافتراضي. يتبع إعداد هاتفك (فاتح أو داكن) تلقائياً، حتى عند أول تشغيل.',
       'themeLight': 'دائماً فاتح مهما كان إعداد هاتفك.',
       'themeDark': 'دائماً داكن مهما كان إعداد هاتفك.',
       'searchLyrics': 'البحث والكلمات',
@@ -234,8 +227,7 @@ class S {
       'chordsDefault': 'إظهار الأكوردات افتراضياً',
       'chordsDefaultHint': 'اعرض الأكوردات فوق الكلمات عند توفرها',
       'about': 'حول',
-      'aboutText':
-          'الكلمات من مصادر مجتمعية مجانية (LRCLIB وlyrics.ovh) وقد تغيب بعض الأغاني. بلدان الفنانين من MusicBrainz. تظهر الأكوردات للأغاني في المكتبة المدمجة أو التي تضيفها بنفسك.',
+      'aboutText': 'الكلمات من مصادر مجتمعية مجانية (LRCLIB وlyrics.ovh) وقد تغيب بعض الأغاني. بلدان الفنانين من MusicBrainz. تظهر الأكوردات للأغاني في المكتبة المدمجة أو التي تضيفها بنفسك.',
     },
   };
 }

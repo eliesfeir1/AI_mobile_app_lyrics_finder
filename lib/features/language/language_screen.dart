@@ -158,8 +158,10 @@ class _LanguageCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text(subtitle,
-                          style: TextStyle(fontSize: 14, color: c.muted)),
+                      Text(
+                        subtitle,
+                        style: TextStyle(fontSize: 14, color: c.muted),
+                      ),
                     ],
                   ),
                 ),

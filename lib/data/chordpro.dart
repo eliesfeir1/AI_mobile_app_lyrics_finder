@@ -64,11 +64,27 @@ class ChordPro {
   static bool hasChords(String source) => _chordRe.hasMatch(source);
 
   static const _sharps = [
-    'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B',
+    'C',
+    'C#',
+    'D',
+    'D#',
+    'E',
+    'F',
+    'F#',
+    'G',
+    'G#',
+    'A',
+    'A#',
+    'B',
   ];
   static const _flatToSharp = {
-    'Db': 'C#', 'Eb': 'D#', 'Gb': 'F#', 'Ab': 'G#', 'Bb': 'A#',
-    'Cb': 'B', 'Fb': 'E',
+    'Db': 'C#',
+    'Eb': 'D#',
+    'Gb': 'F#',
+    'Ab': 'G#',
+    'Bb': 'A#',
+    'Cb': 'B',
+    'Fb': 'E',
   };
 
   static String _transposeRoot(String root, int steps) {

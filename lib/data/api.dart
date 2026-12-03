@@ -12,16 +12,16 @@ class ApiException implements Exception {
 }
 
 Dio buildDio() => Dio(
-      BaseOptions(
-        connectTimeout: const Duration(seconds: 10),
-        receiveTimeout: const Duration(seconds: 15),
-        headers: {
-          // MusicBrainz asks clients to identify themselves.
-          'User-Agent': 'LyricsFinder/1.0 (personal learning project)',
-          'Accept': 'application/json',
-        },
-      ),
-    );
+  BaseOptions(
+    connectTimeout: const Duration(seconds: 10),
+    receiveTimeout: const Duration(seconds: 15),
+    headers: {
+      // MusicBrainz asks clients to identify themselves.
+      'User-Agent': 'LyricsFinder/1.0 (personal learning project)',
+      'Accept': 'application/json',
+    },
+  ),
+);
 
 /// Deezer public API (no key needed): artist and track search.
 class DeezerApi {
@@ -38,45 +38,76 @@ class DeezerApi {
       );
       final data = (res.data?['data'] as List?) ?? const [];
       return data
-          .map((e) => Artist(
-                name: e['name'] as String,
-                imageUrl: e['picture_medium'] as String?,
-              ))
+          .map(
+            (e) => Artist(
+              name: e['name'] as String,
+              imageUrl: e['picture_medium'] as String?,
+              id: (e['id'] as num?)?.toInt(),
+            ),
+          )
           .toList();
     } on DioException catch (e) {
       throw ApiException(e.message ?? 'Deezer request failed');
     }
   }
 
-  /// Free-text track search. Pass [artist] to restrict to one artist.
+  /// Best Deezer match for an artist name (exact normalized match preferred).
+  Future<Artist?> findArtist(String name) async {
+    final list = await searchArtists(name, limit: 5);
+    if (list.isEmpty) return null;
+    final n = normalizeName(name);
+    return list.firstWhere(
+      (a) => normalizeName(a.name) == n,
+      orElse: () => list.first,
+    );
+  }
+
+  /// The artist's most popular tracks (up to 100).
+  Future<List<Song>> artistTop(int artistId, {int limit = 100}) async {
+    try {
+      final res = await _dio.get<Map<String, dynamic>>(
+        '$_base/artist/$artistId/top',
+        queryParameters: {'limit': limit},
+      );
+      return _tracks(res.data?['data']);
+    } on DioException catch (e) {
+      throw ApiException(e.message ?? 'Deezer request failed');
+    }
+  }
+
+  List<Song> _tracks(dynamic data) {
+    final seen = <String>{};
+    final out = <Song>[];
+    for (final e in (data as List?) ?? const []) {
+      final a = e['artist'] as Map?;
+      final song = Song(
+        title: _clean(e['title'] as String),
+        artist: (a?['name'] as String?) ?? '',
+        imageUrl: (a?['picture_medium'] as String?),
+        durationSec: (e['duration'] as num?)?.toInt(),
+      );
+      if (song.artist.isEmpty) continue;
+      if (seen.add(song.key)) out.add(song);
+    }
+    return out;
+  }
+
+  /// Free-text track search (any artist). [index] skips results (paging).
   Future<List<Song>> searchTracks(
     String query, {
-    String? artist,
     int limit = 40,
+    int index = 0,
   }) async {
-    final q = artist == null
-        ? query
-        : 'artist:"$artist"${query.trim().isEmpty ? '' : ' track:"${query.trim()}"'}';
     try {
       final res = await _dio.get<Map<String, dynamic>>(
         '$_base/search/track',
-        queryParameters: {'q': q, 'limit': limit},
+        queryParameters: {
+          'q': query,
+          'limit': limit,
+          if (index > 0) 'index': index,
+        },
       );
-      final data = (res.data?['data'] as List?) ?? const [];
-      final seen = <String>{};
-      final out = <Song>[];
-      for (final e in data) {
-        final a = e['artist'] as Map?;
-        final song = Song(
-          title: _clean(e['title'] as String),
-          artist: (a?['name'] as String?) ?? '',
-          imageUrl: (a?['picture_medium'] as String?),
-          durationSec: e['duration'] as int?,
-        );
-        if (song.artist.isEmpty) continue;
-        if (seen.add(song.key)) out.add(song);
-      }
-      return out;
+      return _tracks(res.data?['data']);
     } on DioException catch (e) {
       throw ApiException(e.message ?? 'Deezer request failed');
     }
@@ -84,15 +115,27 @@ class DeezerApi {
 
   /// Removes noise like "(Remastered 2011)" for better lyric matching.
   static String _clean(String title) => title
-      .replaceAll(RegExp(r'\s*[\(\[][^\)\]]*(remaster|version|edit|mono|stereo)[^\)\]]*[\)\]]', caseSensitive: false), '')
+      .replaceAll(
+        RegExp(
+          r'\s*[\(\[][^\)\]]*(remaster|version|edit|mono|stereo)[^\)\]]*[\)\]]',
+          caseSensitive: false,
+        ),
+        '',
+      )
       .trim();
 }
 
 /// MusicBrainz (free, no key): artist search by country. Rate limited to
 /// ~1 request per second, so calls are spaced out.
 class MusicBrainzApi {
-  MusicBrainzApi(this._dio);
+  MusicBrainzApi(
+    this._dio, {
+    this.minInterval = const Duration(milliseconds: 1100),
+  });
   final Dio _dio;
+
+  /// Minimum time between requests (MusicBrainz allows ~1 per second).
+  final Duration minInterval;
 
   static const _base = 'https://musicbrainz.org/ws/2';
   DateTime _last = DateTime.fromMillisecondsSinceEpoch(0);
@@ -101,8 +144,7 @@ class MusicBrainzApi {
   Future<T> _throttled<T>(Future<T> Function() job) {
     final completer = Completer<T>();
     _queue = _queue.then((_) async {
-      final wait = const Duration(milliseconds: 1100) -
-          DateTime.now().difference(_last);
+      final wait = minInterval - DateTime.now().difference(_last);
       if (!wait.isNegative) await Future<void>.delayed(wait);
       try {
         completer.complete(await job());
@@ -133,10 +175,12 @@ class MusicBrainzApi {
         );
         final list = (res.data?['artists'] as List?) ?? const [];
         return list
-            .map((e) => Artist(
-                  name: e['name'] as String,
-                  countryCode: e['country'] as String? ?? countryCode,
-                ))
+            .map(
+              (e) => Artist(
+                name: e['name'] as String,
+                countryCode: e['country'] as String? ?? countryCode,
+              ),
+            )
             .toList();
       } on DioException catch (e) {
         throw ApiException(e.message ?? 'MusicBrainz request failed');
@@ -152,11 +196,7 @@ class MusicBrainzApi {
       try {
         final res = await _dio.get<Map<String, dynamic>>(
           '$_base/artist/',
-          queryParameters: {
-            'query': 'artist:"$q"',
-            'fmt': 'json',
-            'limit': 1,
-          },
+          queryParameters: {'query': 'artist:"$q"', 'fmt': 'json', 'limit': 1},
         );
         final list = (res.data?['artists'] as List?) ?? const [];
         if (list.isEmpty) return null;

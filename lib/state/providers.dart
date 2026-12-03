@@ -17,13 +17,30 @@ final prefsProvider = Provider<SharedPreferences>(
 
 final dioProvider = Provider<Dio>((ref) => buildDio());
 
+final deezerApiProvider = Provider<DeezerApi>(
+  (ref) => DeezerApi(ref.watch(dioProvider)),
+);
+
 final catalogProvider = Provider<CatalogRepository>((ref) {
-  final dio = ref.watch(dioProvider);
   return CatalogRepository(
-    DeezerApi(dio),
-    MusicBrainzApi(dio),
+    ref.watch(deezerApiProvider),
+    MusicBrainzApi(ref.watch(dioProvider)),
     ref.watch(prefsProvider),
   );
+});
+
+/// Photo of an artist looked up by name on Deezer (cached for the session).
+/// Used for artists that come without a photo, e.g. the curated suggestions
+/// and MusicBrainz results. Null when nothing is found or the lookup fails.
+final artistImageProvider = FutureProvider.family<String?, String>((
+  ref,
+  name,
+) async {
+  try {
+    return (await ref.read(deezerApiProvider).findArtist(name))?.imageUrl;
+  } catch (_) {
+    return null;
+  }
 });
 
 final lyricsRepoProvider = Provider<LyricsRepository>((ref) {
@@ -58,14 +75,13 @@ class Settings {
     bool? rememberCountry,
     String? lastCountry,
     bool clearLastCountry = false,
-  }) =>
-      Settings(
-        languageCode: languageCode ?? this.languageCode,
-        themeMode: themeMode ?? this.themeMode,
-        chordsDefault: chordsDefault ?? this.chordsDefault,
-        rememberCountry: rememberCountry ?? this.rememberCountry,
-        lastCountry: clearLastCountry ? null : (lastCountry ?? this.lastCountry),
-      );
+  }) => Settings(
+    languageCode: languageCode ?? this.languageCode,
+    themeMode: themeMode ?? this.themeMode,
+    chordsDefault: chordsDefault ?? this.chordsDefault,
+    rememberCountry: rememberCountry ?? this.rememberCountry,
+    lastCountry: clearLastCountry ? null : (lastCountry ?? this.lastCountry),
+  );
 }
 
 class SettingsNotifier extends Notifier<Settings> {
@@ -112,10 +128,7 @@ class SettingsNotifier extends Notifier<Settings> {
   void setRememberCountry(bool v) {
     _p.setBool(_kRemember, v);
     if (!v) _p.remove(_kCountry);
-    state = state.copyWith(
-      rememberCountry: v,
-      clearLastCountry: !v,
-    );
+    state = state.copyWith(rememberCountry: v, clearLastCountry: !v);
   }
 
   void saveCountry(String? code) {
@@ -130,8 +143,9 @@ class SettingsNotifier extends Notifier<Settings> {
   }
 }
 
-final settingsProvider =
-    NotifierProvider<SettingsNotifier, Settings>(SettingsNotifier.new);
+final settingsProvider = NotifierProvider<SettingsNotifier, Settings>(
+  SettingsNotifier.new,
+);
 
 // --------------------------------------------------------------- favorites
 
@@ -139,7 +153,8 @@ class FavoritesNotifier extends Notifier<List<Song>> {
   static const _key = 'favorites';
 
   @override
-  List<Song> build() => Song.decodeList(ref.read(prefsProvider).getString(_key));
+  List<Song> build() =>
+      Song.decodeList(ref.read(prefsProvider).getString(_key));
 
   void _save() =>
       ref.read(prefsProvider).setString(_key, Song.encodeList(state));
@@ -169,8 +184,9 @@ class FavoritesNotifier extends Notifier<List<Song>> {
   }
 }
 
-final favoritesProvider =
-    NotifierProvider<FavoritesNotifier, List<Song>>(FavoritesNotifier.new);
+final favoritesProvider = NotifierProvider<FavoritesNotifier, List<Song>>(
+  FavoritesNotifier.new,
+);
 
 // ----------------------------------------------------------------- history
 
@@ -182,9 +198,8 @@ class HistoryNotifier extends Notifier<List<HistoryEntry>> {
   List<HistoryEntry> build() =>
       HistoryEntry.decodeList(ref.read(prefsProvider).getString(_key));
 
-  void _save() => ref
-      .read(prefsProvider)
-      .setString(_key, HistoryEntry.encodeList(state));
+  void _save() =>
+      ref.read(prefsProvider).setString(_key, HistoryEntry.encodeList(state));
 
   void add({
     required HistoryKind kind,
@@ -195,7 +210,9 @@ class HistoryNotifier extends Notifier<List<HistoryEntry>> {
     final now = DateTime.now();
     // Replace an identical recent entry instead of duplicating it.
     final rest = state
-        .where((e) => !(e.kind == kind && e.title == title && e.artist == artist))
+        .where(
+          (e) => !(e.kind == kind && e.title == title && e.artist == artist),
+        )
         .toList();
     final entry = HistoryEntry(
       id: '${now.microsecondsSinceEpoch}',
@@ -220,8 +237,9 @@ class HistoryNotifier extends Notifier<List<HistoryEntry>> {
   }
 }
 
-final historyProvider =
-    NotifierProvider<HistoryNotifier, List<HistoryEntry>>(HistoryNotifier.new);
+final historyProvider = NotifierProvider<HistoryNotifier, List<HistoryEntry>>(
+  HistoryNotifier.new,
+);
 
 // ------------------------------------------------------------ user chords
 
@@ -253,7 +271,8 @@ class UserChordsNotifier extends Notifier<Map<String, String>> {
 
 final userChordsProvider =
     NotifierProvider<UserChordsNotifier, Map<String, String>>(
-        UserChordsNotifier.new);
+      UserChordsNotifier.new,
+    );
 
 // ------------------------------------------------------------ search state
 
@@ -278,22 +297,19 @@ class SearchFilters {
     String? countryCode,
     bool clearCountry = false,
     String? query,
-  }) =>
-      SearchFilters(
-        mode: mode ?? this.mode,
-        category: category ?? this.category,
-        countryCode: clearCountry ? null : (countryCode ?? this.countryCode),
-        query: query ?? this.query,
-      );
+  }) => SearchFilters(
+    mode: mode ?? this.mode,
+    category: category ?? this.category,
+    countryCode: clearCountry ? null : (countryCode ?? this.countryCode),
+    query: query ?? this.query,
+  );
 }
 
 class SearchFiltersNotifier extends Notifier<SearchFilters> {
   @override
   SearchFilters build() {
     final s = ref.read(settingsProvider);
-    return SearchFilters(
-      countryCode: s.rememberCountry ? s.lastCountry : null,
-    );
+    return SearchFilters(countryCode: s.rememberCountry ? s.lastCountry : null);
   }
 
   void setMode(SearchMode m) => state = state.copyWith(mode: m);
@@ -310,12 +326,16 @@ class SearchFiltersNotifier extends Notifier<SearchFilters> {
 
 final searchFiltersProvider =
     NotifierProvider<SearchFiltersNotifier, SearchFilters>(
-        SearchFiltersNotifier.new);
+      SearchFiltersNotifier.new,
+    );
 
-final artistResultsProvider =
-    FutureProvider.autoDispose<List<Artist>>((ref) async {
+final artistResultsProvider = FutureProvider.autoDispose<List<Artist>>((
+  ref,
+) async {
   final f = ref.watch(searchFiltersProvider);
-  return ref.read(catalogProvider).findArtists(
+  return ref
+      .read(catalogProvider)
+      .findArtists(
         query: f.query,
         category: f.category,
         countryCode: f.countryCode,
@@ -324,7 +344,9 @@ final artistResultsProvider =
 
 final songResultsProvider = FutureProvider.autoDispose<List<Song>>((ref) async {
   final f = ref.watch(searchFiltersProvider);
-  return ref.read(catalogProvider).findSongs(
+  return ref
+      .read(catalogProvider)
+      .findSongs(
         query: f.query,
         category: f.category,
         countryCode: f.countryCode,
@@ -334,10 +356,12 @@ final songResultsProvider = FutureProvider.autoDispose<List<Song>>((ref) async {
 /// Songs by one artist, optionally filtered by song name: (artist, query).
 final artistSongsProvider = FutureProvider.autoDispose
     .family<List<Song>, (String, String)>((ref, args) {
-  return ref.read(catalogProvider).artistSongs(args.$1, args.$2);
-});
+      return ref.read(catalogProvider).artistSongs(args.$1, args.$2);
+    });
 
-final lyricsProvider =
-    FutureProvider.autoDispose.family<LyricsResult, Song>((ref, song) {
+final lyricsProvider = FutureProvider.autoDispose.family<LyricsResult, Song>((
+  ref,
+  song,
+) {
   return ref.read(lyricsRepoProvider).fetch(song);
 });

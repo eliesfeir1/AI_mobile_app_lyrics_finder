@@ -8,11 +8,14 @@ import 'search/artist_songs_screen.dart';
 
 /// Opens the lyrics for [song] and records it in the history.
 void openLyrics(BuildContext context, WidgetRef ref, Song song) {
-  ref.read(historyProvider.notifier).add(
+  ref
+      .read(historyProvider.notifier)
+      .add(
         kind: HistoryKind.song,
         title: song.title,
         artist: song.artist,
-        countryCode: song.countryCode ?? ref.read(searchFiltersProvider).countryCode,
+        countryCode:
+            song.countryCode ?? ref.read(searchFiltersProvider).countryCode,
       );
   context.push('/lyrics', extra: song);
 }
@@ -26,7 +29,9 @@ void openArtist(
   bool record = true,
 }) {
   if (record) {
-    ref.read(historyProvider.notifier).add(
+    ref
+        .read(historyProvider.notifier)
+        .add(
           kind: HistoryKind.artist,
           title: name,
           artist: name,

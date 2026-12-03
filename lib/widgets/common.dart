@@ -254,7 +254,12 @@ class Segmented extends StatelessWidget {
 
 /// Colored circle with the first letter (or the artist photo when we have one).
 class AvatarCircle extends StatelessWidget {
-  const AvatarCircle({super.key, required this.name, this.imageUrl, this.size = 52});
+  const AvatarCircle({
+    super.key,
+    required this.name,
+    this.imageUrl,
+    this.size = 52,
+  });
   final String name;
   final String? imageUrl;
   final double size;
@@ -297,6 +302,35 @@ class AvatarCircle extends StatelessWidget {
             progress == null ? child : fallback,
       ),
     );
+  }
+}
+
+/// Avatar that shows the artist photo. When no photo URL is known it looks the
+/// artist up on Deezer; while loading (or if none is found) it falls back to
+/// the colored letter circle.
+class ArtistAvatar extends ConsumerWidget {
+  const ArtistAvatar({
+    super.key,
+    required this.name,
+    this.imageUrl,
+    this.size = 52,
+    this.lookup = true,
+  });
+
+  final String name;
+  final String? imageUrl;
+  final double size;
+
+  /// Set to false for names that are not real Deezer artists (bundled hymns).
+  final bool lookup;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    var url = imageUrl;
+    if ((url == null || url.isEmpty) && lookup) {
+      url = ref.watch(artistImageProvider(name)).value;
+    }
+    return AvatarCircle(name: name, imageUrl: url, size: size);
   }
 }
 
@@ -366,10 +400,11 @@ class SongTile extends ConsumerWidget {
                 padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 0, 10),
                 child: Row(
                   children: [
-                    AvatarCircle(
+                    ArtistAvatar(
                       name: song.artist,
                       imageUrl: song.imageUrl,
                       size: 48,
+                      lookup: song.hymnId == null,
                     ),
                     const SizedBox(width: 12),
                     Expanded(

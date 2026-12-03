@@ -62,7 +62,9 @@ class FavoritesScreen extends ConsumerWidget {
                               onTap: () => openLyrics(context, ref, song),
                               trailing: IconButton(
                                 constraints: const BoxConstraints(
-                                    minWidth: 48, minHeight: 48),
+                                  minWidth: 48,
+                                  minHeight: 48,
+                                ),
                                 tooltip: s.t('removeFav'),
                                 onPressed: () => _remove(context, ref, song, i),
                                 icon: Icon(Icons.favorite, color: c.heart),

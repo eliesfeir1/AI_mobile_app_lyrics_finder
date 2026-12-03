@@ -60,8 +60,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               Segmented(
                 labels: [s.t('byArtist'), s.t('bySong')],
                 index: isSong ? 1 : 0,
-                onChanged: (i) =>
-                    notifier.setMode(i == 1 ? SearchMode.song : SearchMode.artist),
+                onChanged: (i) => notifier.setMode(
+                  i == 1 ? SearchMode.song : SearchMode.artist,
+                ),
               ),
               const SizedBox(height: 20),
               PillField(
@@ -94,7 +95,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 label: country?.name(lang) ?? s.t('anyCountry'),
                 active: country != null,
                 onTap: () => _pickCountry(context),
-                onClear: country == null ? null : () => notifier.setCountry(null),
+                onClear: country == null
+                    ? null
+                    : () => notifier.setCountry(null),
               ),
               const SizedBox(height: 20),
               SectionLabel(_listTitle(context, filters, country)),
@@ -133,9 +136,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => _CountrySheet(
-        selected: ref.read(searchFiltersProvider).countryCode,
-      ),
+      builder: (_) =>
+          _CountrySheet(selected: ref.read(searchFiltersProvider).countryCode),
     );
     if (picked != null) {
       ref.read(searchFiltersProvider.notifier).setCountry(picked.code);
@@ -185,7 +187,11 @@ class _CountryRow extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.public, size: 24, color: active ? c.accent : c.muted),
+                      Icon(
+                        Icons.public,
+                        size: 24,
+                        color: active ? c.accent : c.muted,
+                      ),
                       const SizedBox(width: 14),
                       Expanded(
                         child: Column(
@@ -264,8 +270,10 @@ class _CountrySheetState extends State<_CountrySheet> {
     final s = context.s;
     final q = _q.trim().toLowerCase();
     final list = kCountries
-        .where((e) =>
-            q.isEmpty || e.en.toLowerCase().contains(q) || e.ar.contains(q))
+        .where(
+          (e) =>
+              q.isEmpty || e.en.toLowerCase().contains(q) || e.ar.contains(q),
+        )
         .toList();
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -298,8 +306,13 @@ class _CountrySheetState extends State<_CountrySheet> {
                   ),
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: Text(s.t('done'),
-                        style: TextStyle(color: c.accent, fontWeight: FontWeight.w600)),
+                    child: Text(
+                      s.t('done'),
+                      style: TextStyle(
+                        color: c.accent,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -323,7 +336,8 @@ class _CountrySheetState extends State<_CountrySheet> {
                     badge: const Icon(Icons.public, size: 18),
                     name: s.t('anyCountry'),
                     selected: widget.selected == null,
-                    onTap: () => Navigator.of(context).pop(const _CountryChoice(null)),
+                    onTap: () =>
+                        Navigator.of(context).pop(const _CountryChoice(null)),
                   ),
                   for (final e in list)
                     _row(
@@ -339,7 +353,8 @@ class _CountrySheetState extends State<_CountrySheet> {
                       name: e.name(s.code),
                       secondary: s.isArabic ? e.en : e.ar,
                       selected: widget.selected == e.code,
-                      onTap: () => Navigator.of(context).pop(_CountryChoice(e.code)),
+                      onTap: () =>
+                          Navigator.of(context).pop(_CountryChoice(e.code)),
                     ),
                 ],
               ),
@@ -427,18 +442,14 @@ class _ArtistResults extends ConsumerWidget {
             ].join(' · ');
             return InkWell(
               borderRadius: BorderRadius.circular(16),
-              onTap: () => openArtist(
-                context,
-                ref,
-                a.name,
-                countryCode: a.countryCode,
-              ),
+              onTap: () =>
+                  openArtist(context, ref, a.name, countryCode: a.countryCode),
               child: Container(
                 constraints: const BoxConstraints(minHeight: 64),
                 padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
                 child: Row(
                   children: [
-                    AvatarCircle(name: a.name, imageUrl: a.imageUrl),
+                    ArtistAvatar(name: a.name, imageUrl: a.imageUrl),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -455,15 +466,19 @@ class _ArtistResults extends ConsumerWidget {
                             ),
                           ),
                           if (meta.isNotEmpty)
-                            Text(meta,
-                                style: TextStyle(fontSize: 13, color: c.muted)),
+                            Text(
+                              meta,
+                              style: TextStyle(fontSize: 13, color: c.muted),
+                            ),
                         ],
                       ),
                     ),
                     if (a.countryCode != null)
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 9, vertical: 4),
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: c.surface2,
                           borderRadius: BorderRadius.circular(8),

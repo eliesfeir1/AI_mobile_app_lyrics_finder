@@ -54,7 +54,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                       minimumSize: const Size(0, 44),
                       shape: const StadiumBorder(),
                     ),
-                    onPressed: all.isEmpty ? null : () => _confirmClear(context),
+                    onPressed: all.isEmpty
+                        ? null
+                        : () => _confirmClear(context),
                     icon: const Icon(Icons.delete_outline_rounded, size: 18),
                     label: Text(s.t('clearAll')),
                   ),
@@ -177,7 +179,8 @@ class _HistoryTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final s = context.s;
-    final country = countryByCode(entry.countryCode)?.name(s.code) ??
+    final country =
+        countryByCode(entry.countryCode)?.name(s.code) ??
         s.t('anyCountryShort');
     final when = DateFormat.MMMd(s.code).add_Hm().format(entry.time);
     final subtitle = entry.kind == HistoryKind.artist
@@ -197,8 +200,12 @@ class _HistoryTile extends ConsumerWidget {
               borderRadius: BorderRadius.circular(20),
               onTap: () {
                 if (entry.kind == HistoryKind.artist) {
-                  openArtist(context, ref, entry.artist,
-                      countryCode: entry.countryCode);
+                  openArtist(
+                    context,
+                    ref,
+                    entry.artist,
+                    countryCode: entry.countryCode,
+                  );
                 } else {
                   openLyrics(
                     context,

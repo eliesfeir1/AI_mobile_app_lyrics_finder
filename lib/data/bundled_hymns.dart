@@ -18,12 +18,8 @@ class Hymn {
   final String chordPro;
   final List<String> altTitles;
 
-  Song toSong() => Song(
-        title: title,
-        artist: author,
-        worship: true,
-        hymnId: id,
-      );
+  Song toSong() =>
+      Song(title: title, artist: author, worship: true, hymnId: id);
 
   String get plainLyrics => ChordPro.toPlain(chordPro);
 }

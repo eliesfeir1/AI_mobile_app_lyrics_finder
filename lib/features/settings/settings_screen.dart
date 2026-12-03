@@ -54,8 +54,10 @@ class SettingsScreen extends ConsumerWidget {
               onChanged: (i) => notifier.setLanguage(i == 1 ? 'ar' : 'en'),
             ),
             const SizedBox(height: 8),
-            Text(s.t('savedOnDevice'),
-                style: TextStyle(fontSize: 13, color: c.muted)),
+            Text(
+              s.t('savedOnDevice'),
+              style: TextStyle(fontSize: 13, color: c.muted),
+            ),
             const SizedBox(height: 24),
             SectionLabel(s.t('appearance')),
             const SizedBox(height: 8),
@@ -67,8 +69,10 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 8),
-            Text(themeNote,
-                style: TextStyle(fontSize: 13, height: 1.5, color: c.muted)),
+            Text(
+              themeNote,
+              style: TextStyle(fontSize: 13, height: 1.5, color: c.muted),
+            ),
             const SizedBox(height: 24),
             SectionLabel(s.t('searchLyrics')),
             const SizedBox(height: 8),
@@ -86,7 +90,12 @@ class SettingsScreen extends ConsumerWidget {
                     value: settings.rememberCountry,
                     onChanged: notifier.setRememberCountry,
                   ),
-                  Divider(height: 1, indent: 16, endIndent: 16, color: c.border),
+                  Divider(
+                    height: 1,
+                    indent: 16,
+                    endIndent: 16,
+                    color: c.border,
+                  ),
                   _SwitchRow(
                     title: s.t('chordsDefault'),
                     subtitle: s.t('chordsDefaultHint'),
@@ -142,9 +151,14 @@ class _SwitchRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title,
-                    style: TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.w600, color: c.text)),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: c.text,
+                  ),
+                ),
                 const SizedBox(height: 2),
                 Text(subtitle, style: TextStyle(fontSize: 13, color: c.muted)),
               ],

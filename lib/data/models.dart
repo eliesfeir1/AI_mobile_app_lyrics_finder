@@ -15,12 +15,45 @@ class Artist {
     this.imageUrl,
     this.countryCode,
     this.worship = false,
+    this.id,
   });
 
   final String name;
   final String? imageUrl;
   final String? countryCode;
   final bool worship;
+
+  /// Deezer artist id when known.
+  final int? id;
+
+  Artist copyWith({
+    String? imageUrl,
+    String? countryCode,
+    bool? worship,
+    int? id,
+  }) => Artist(
+    name: name,
+    imageUrl: imageUrl ?? this.imageUrl,
+    countryCode: countryCode ?? this.countryCode,
+    worship: worship ?? this.worship,
+    id: id ?? this.id,
+  );
+}
+
+/// Lower-cased name without spaces/punctuation, used to compare names that
+/// come from different services ("Wael Kfoury" vs "wael  kfoury").
+String normalizeName(String s) =>
+    s.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '');
+
+/// True when two artist names refer to the same artist (tolerant of extra
+/// words like "Fairuz & Rahbani Brothers").
+bool sameArtist(String a, String b) {
+  final x = normalizeName(a);
+  final y = normalizeName(b);
+  if (x.isEmpty || y.isEmpty) return false;
+  if (x == y) return true;
+  if (x.length < 4 || y.length < 4) return false;
+  return x.contains(y) || y.contains(x);
 }
 
 class Song {
@@ -45,7 +78,8 @@ class Song {
   final String? hymnId;
 
   /// Stable key used for favorites, caches and user-added chords.
-  String get key => '${artist.trim().toLowerCase()}|${title.trim().toLowerCase()}';
+  String get key =>
+      '${artist.trim().toLowerCase()}|${title.trim().toLowerCase()}';
 
   @override
   bool operator ==(Object other) => other is Song && other.key == key;
@@ -54,24 +88,24 @@ class Song {
   int get hashCode => key.hashCode;
 
   Map<String, dynamic> toJson() => {
-        'title': title,
-        'artist': artist,
-        'countryCode': countryCode,
-        'imageUrl': imageUrl,
-        'durationSec': durationSec,
-        'worship': worship,
-        'hymnId': hymnId,
-      };
+    'title': title,
+    'artist': artist,
+    'countryCode': countryCode,
+    'imageUrl': imageUrl,
+    'durationSec': durationSec,
+    'worship': worship,
+    'hymnId': hymnId,
+  };
 
   factory Song.fromJson(Map<String, dynamic> j) => Song(
-        title: j['title'] as String,
-        artist: j['artist'] as String,
-        countryCode: j['countryCode'] as String?,
-        imageUrl: j['imageUrl'] as String?,
-        durationSec: j['durationSec'] as int?,
-        worship: j['worship'] as bool? ?? false,
-        hymnId: j['hymnId'] as String?,
-      );
+    title: j['title'] as String,
+    artist: j['artist'] as String,
+    countryCode: j['countryCode'] as String?,
+    imageUrl: j['imageUrl'] as String?,
+    durationSec: j['durationSec'] as int?,
+    worship: j['worship'] as bool? ?? false,
+    hymnId: j['hymnId'] as String?,
+  );
 
   static String encodeList(List<Song> songs) =>
       jsonEncode(songs.map((s) => s.toJson()).toList());
@@ -110,25 +144,25 @@ class HistoryEntry {
   final DateTime time;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'kind': kind.name,
-        'title': title,
-        'artist': artist,
-        'countryCode': countryCode,
-        'time': time.toIso8601String(),
-      };
+    'id': id,
+    'kind': kind.name,
+    'title': title,
+    'artist': artist,
+    'countryCode': countryCode,
+    'time': time.toIso8601String(),
+  };
 
   factory HistoryEntry.fromJson(Map<String, dynamic> j) => HistoryEntry(
-        id: j['id'] as String,
-        kind: HistoryKind.values.firstWhere(
-          (k) => k.name == j['kind'],
-          orElse: () => HistoryKind.song,
-        ),
-        title: j['title'] as String,
-        artist: j['artist'] as String,
-        countryCode: j['countryCode'] as String?,
-        time: DateTime.parse(j['time'] as String),
-      );
+    id: j['id'] as String,
+    kind: HistoryKind.values.firstWhere(
+      (k) => k.name == j['kind'],
+      orElse: () => HistoryKind.song,
+    ),
+    title: j['title'] as String,
+    artist: j['artist'] as String,
+    countryCode: j['countryCode'] as String?,
+    time: DateTime.parse(j['time'] as String),
+  );
 
   static String encodeList(List<HistoryEntry> list) =>
       jsonEncode(list.map((e) => e.toJson()).toList());
@@ -137,7 +171,9 @@ class HistoryEntry {
     if (raw == null || raw.isEmpty) return [];
     try {
       return (jsonDecode(raw) as List)
-          .map((e) => HistoryEntry.fromJson(Map<String, dynamic>.from(e as Map)))
+          .map(
+            (e) => HistoryEntry.fromJson(Map<String, dynamic>.from(e as Map)),
+          )
           .toList();
     } catch (_) {
       return [];

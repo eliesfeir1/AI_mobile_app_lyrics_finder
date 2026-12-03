@@ -53,6 +53,8 @@ class _ArtistSongsScreenState extends ConsumerState<ArtistSongsScreen> {
                     onPressed: () => context.pop(),
                   ),
                   const SizedBox(width: 14),
+                  ArtistAvatar(name: widget.artist.name, size: 48),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

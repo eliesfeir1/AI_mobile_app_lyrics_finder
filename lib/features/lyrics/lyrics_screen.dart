@@ -33,8 +33,7 @@ class _LyricsScreenState extends ConsumerState<LyricsScreen> {
     _chordsOn = ref.read(settingsProvider).chordsDefault;
   }
 
-  static bool _isArabic(String text) =>
-      RegExp(r'[؀-ۿ]').hasMatch(text);
+  static bool _isArabic(String text) => RegExp(r'[؀-ۿ]').hasMatch(text);
 
   @override
   Widget build(BuildContext context) {
@@ -45,16 +44,21 @@ class _LyricsScreenState extends ConsumerState<LyricsScreen> {
     final chordsText = LyricsRepository.chordsFor(song, userChords);
     final lyricsAsync = ref.watch(lyricsProvider(song));
     final hasChords = chordsText != null;
-    final chordLines = hasChords ? ChordPro.parse(chordsText) : const <ChordLine>[];
+    final chordLines = hasChords
+        ? ChordPro.parse(chordsText)
+        : const <ChordLine>[];
     final firstChord = chordLines
         .expand((l) => l.segments)
         .map((e) => e.chord)
         .firstWhere((e) => e.isNotEmpty, orElse: () => '');
 
-    final lyricsText = lyricsAsync.value?.text ??
+    final lyricsText =
+        lyricsAsync.value?.text ??
         (hasChords ? ChordPro.toPlain(chordsText) : null);
-    final rtl = _isArabic(song.title) ||
-        (lyricsText != null && _isArabic(lyricsText.substring(0, lyricsText.length.clamp(0, 80))));
+    final rtl =
+        _isArabic(song.title) ||
+        (lyricsText != null &&
+            _isArabic(lyricsText.substring(0, lyricsText.length.clamp(0, 80))));
 
     return Scaffold(
       body: SafeArea(
@@ -79,10 +83,13 @@ class _LyricsScreenState extends ConsumerState<LyricsScreen> {
                     onPressed: lyricsText == null
                         ? null
                         : () async {
-                            await Clipboard.setData(ClipboardData(text: lyricsText));
+                            await Clipboard.setData(
+                              ClipboardData(text: lyricsText),
+                            );
                             if (!context.mounted) return;
-                            ScaffoldMessenger.of(context)
-                                .showSnackBar(SnackBar(content: Text(s.t('copied'))));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(s.t('copied'))),
+                            );
                           },
                   ),
                   const SizedBox(width: 8),
@@ -92,10 +99,11 @@ class _LyricsScreenState extends ConsumerState<LyricsScreen> {
                     onPressed: lyricsText == null
                         ? null
                         : () => SharePlus.instance.share(
-                              ShareParams(
-                                text: '${song.title} — ${song.artist}\n\n$lyricsText',
-                              ),
+                            ShareParams(
+                              text:
+                                  '${song.title} — ${song.artist}\n\n$lyricsText',
                             ),
+                          ),
                   ),
                   const SizedBox(width: 8),
                   Container(
@@ -134,7 +142,8 @@ class _LyricsScreenState extends ConsumerState<LyricsScreen> {
                 onChords: (v) => setState(() => _chordsOn = v),
                 onTranspose: (d) => setState(() => _shift += d),
                 onFont: (d) => setState(
-                    () => _fontSize = (_fontSize + d).clamp(15, 34).toDouble()),
+                  () => _fontSize = (_fontSize + d).clamp(15, 34).toDouble(),
+                ),
               ),
             ),
             Expanded(
@@ -160,21 +169,31 @@ class _LyricsScreenState extends ConsumerState<LyricsScreen> {
     );
   }
 
-  String _sourceLine(BuildContext context, LyricsResult? lyrics, bool hasChords,
-      Map<String, String> userChords) {
+  String _sourceLine(
+    BuildContext context,
+    LyricsResult? lyrics,
+    bool hasChords,
+    Map<String, String> userChords,
+  ) {
     final s = context.s;
     final parts = <String>[];
     if (lyrics != null) {
-      parts.add(s.t('lyricsFrom', {
-        's': lyrics.source == 'bundled' ? s.t('bundledLibrary') : lyrics.source,
-      }));
+      parts.add(
+        s.t('lyricsFrom', {
+          's': lyrics.source == 'bundled'
+              ? s.t('bundledLibrary')
+              : lyrics.source,
+        }),
+      );
     }
     if (hasChords) {
-      parts.add(s.t('chordsFrom', {
-        's': userChords.containsKey(widget.song.key)
-            ? s.t('yourChords')
-            : s.t('bundledLibrary'),
-      }));
+      parts.add(
+        s.t('chordsFrom', {
+          's': userChords.containsKey(widget.song.key)
+              ? s.t('yourChords')
+              : s.t('bundledLibrary'),
+        }),
+      );
     }
     return parts.join(' · ');
   }
@@ -258,19 +277,27 @@ class _LyricsScreenState extends ConsumerState<LyricsScreen> {
                 Icon(Icons.info_outline_rounded, color: c.muted),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(s.t('noChords'),
-                      style: TextStyle(fontSize: 14, color: c.muted)),
+                  child: Text(
+                    s.t('noChords'),
+                    style: TextStyle(fontSize: 14, color: c.muted),
+                  ),
                 ),
                 TextButton(
                   onPressed: () => _editChords(context, null, lyricsText),
-                  child: Text(s.t('addChords'),
-                      style: TextStyle(color: c.accent, fontWeight: FontWeight.w600)),
+                  child: Text(
+                    s.t('addChords'),
+                    style: TextStyle(
+                      color: c.accent,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
         content,
-        if (hasChords && ref.read(userChordsProvider).containsKey(widget.song.key))
+        if (hasChords &&
+            ref.read(userChordsProvider).containsKey(widget.song.key))
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
@@ -303,7 +330,10 @@ class _LyricsScreenState extends ConsumerState<LyricsScreen> {
   }
 
   Future<void> _editChords(
-      BuildContext context, String? existing, String seedLyrics) async {
+    BuildContext context,
+    String? existing,
+    String seedLyrics,
+  ) async {
     final s = context.s;
     final c = context.colors;
     final controller = TextEditingController(text: existing ?? seedLyrics);
@@ -317,8 +347,10 @@ class _LyricsScreenState extends ConsumerState<LyricsScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(s.t('chordsHelp'),
-                  style: TextStyle(fontSize: 13, color: c.muted, height: 1.4)),
+              Text(
+                s.t('chordsHelp'),
+                style: TextStyle(fontSize: 13, color: c.muted, height: 1.4),
+              ),
               const SizedBox(height: 12),
               TextField(
                 controller: controller,
@@ -408,8 +440,10 @@ class _Controls extends StatelessWidget {
                 activeThumbColor: c.onAccent,
                 activeTrackColor: c.accent,
               ),
-              Text(s.t('chords'),
-                  style: TextStyle(fontWeight: FontWeight.w600, color: c.text)),
+              Text(
+                s.t('chords'),
+                style: TextStyle(fontWeight: FontWeight.w600, color: c.text),
+              ),
             ],
           ),
           if (showTranspose)
@@ -442,16 +476,26 @@ class _Controls extends StatelessWidget {
               IconButton(
                 tooltip: s.t('smaller'),
                 onPressed: () => onFont(-2),
-                icon: Text('A',
-                    style: TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.w700, color: c.text)),
+                icon: Text(
+                  'A',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: c.text,
+                  ),
+                ),
               ),
               IconButton(
                 tooltip: s.t('larger'),
                 onPressed: () => onFont(2),
-                icon: Text('A',
-                    style: TextStyle(
-                        fontSize: 22, fontWeight: FontWeight.w700, color: c.text)),
+                icon: Text(
+                  'A',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: c.text,
+                  ),
+                ),
               ),
             ],
           ),

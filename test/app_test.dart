@@ -8,6 +8,8 @@ import 'package:lyrics_finder/state/providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/fake_http.dart';
+
 Future<ProviderContainer> _pumpApp(
   WidgetTester tester, {
   Map<String, Object> prefs = const {},
@@ -17,7 +19,11 @@ Future<ProviderContainer> _pumpApp(
   final sp = await SharedPreferences.getInstance();
   final container = ProviderContainer(
     retry: (_, _) => null,
-    overrides: [prefsProvider.overrideWithValue(sp)],
+    overrides: [
+      prefsProvider.overrideWithValue(sp),
+      // Never hit the network from widget tests.
+      dioProvider.overrideWithValue(offlineDio()),
+    ],
   );
   addTearDown(container.dispose);
   tester.view.physicalSize = const Size(1170, 4200);
@@ -33,8 +39,27 @@ Future<ProviderContainer> _pumpApp(
 }
 
 void main() {
-  testWidgets('first launch: splash → language → search (Arabic, RTL)',
-      (tester) async {
+  testWidgets('splash content is centered horizontally', (tester) async {
+    await _pumpApp(tester);
+    await tester.pump(const Duration(milliseconds: 200));
+    final screenCenter =
+        tester.view.physicalSize.width / tester.view.devicePixelRatio / 2;
+    for (final text in [
+      'Lyrics Finder',
+      'باحث الكلمات',
+      'Getting your songs ready…',
+    ]) {
+      final dx = tester.getCenter(find.text(text)).dx;
+      expect(dx, closeTo(screenCenter, 1), reason: text);
+    }
+    // Let the splash finish so no timers stay pending.
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('first launch: splash → language → search (Arabic, RTL)', (
+    tester,
+  ) async {
     final container = await _pumpApp(tester);
     expect(find.text('Lyrics Finder'), findsOneWidget);
 
@@ -86,8 +111,9 @@ void main() {
     expect(find.text('Amr Diab'), findsOneWidget);
   });
 
-  testWidgets('bundled hymn shows lyrics and a working chords toggle',
-      (tester) async {
+  testWidgets('bundled hymn shows lyrics and a working chords toggle', (
+    tester,
+  ) async {
     final container = await _pumpApp(tester, prefs: {'language': 'en'});
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
@@ -127,7 +153,9 @@ void main() {
     test('favorites and history survive a restart', () async {
       SharedPreferences.setMockInitialValues({});
       final sp = await SharedPreferences.getInstance();
-      final a = ProviderContainer(overrides: [prefsProvider.overrideWithValue(sp)]);
+      final a = ProviderContainer(
+        overrides: [prefsProvider.overrideWithValue(sp)],
+      );
       const song = Song(title: 'Hello', artist: 'Adele');
       a.read(favoritesProvider.notifier).toggle(song);
       a.read(historyProvider.notifier)
@@ -136,7 +164,9 @@ void main() {
       expect(a.read(historyProvider).length, 1, reason: 'duplicates collapse');
       a.dispose();
 
-      final b = ProviderContainer(overrides: [prefsProvider.overrideWithValue(sp)]);
+      final b = ProviderContainer(
+        overrides: [prefsProvider.overrideWithValue(sp)],
+      );
       addTearDown(b.dispose);
       expect(b.read(favoritesProvider).single.title, 'Hello');
       expect(b.read(historyProvider).single.artist, 'Adele');
@@ -147,18 +177,23 @@ void main() {
       expect(b.read(historyProvider), isEmpty);
     });
 
-    test('settings: theme defaults to system and country can be forgotten', () async {
-      SharedPreferences.setMockInitialValues({});
-      final sp = await SharedPreferences.getInstance();
-      final c = ProviderContainer(overrides: [prefsProvider.overrideWithValue(sp)]);
-      addTearDown(c.dispose);
-      expect(c.read(settingsProvider).themeMode, ThemeMode.system);
-      c.read(settingsProvider.notifier).setThemeMode(ThemeMode.dark);
-      expect(sp.getString('theme_mode'), 'dark');
-      c.read(searchFiltersProvider.notifier).setCountry('EG');
-      expect(sp.getString('last_country'), 'EG');
-      c.read(settingsProvider.notifier).setRememberCountry(false);
-      expect(sp.getString('last_country'), isNull);
-    });
+    test(
+      'settings: theme defaults to system and country can be forgotten',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final sp = await SharedPreferences.getInstance();
+        final c = ProviderContainer(
+          overrides: [prefsProvider.overrideWithValue(sp)],
+        );
+        addTearDown(c.dispose);
+        expect(c.read(settingsProvider).themeMode, ThemeMode.system);
+        c.read(settingsProvider.notifier).setThemeMode(ThemeMode.dark);
+        expect(sp.getString('theme_mode'), 'dark');
+        c.read(searchFiltersProvider.notifier).setCountry('EG');
+        expect(sp.getString('last_country'), 'EG');
+        c.read(settingsProvider.notifier).setRememberCountry(false);
+        expect(sp.getString('last_country'), isNull);
+      },
+    );
   });
 }

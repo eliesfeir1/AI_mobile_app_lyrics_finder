@@ -50,8 +50,14 @@ void main() {
     });
 
     test('search matches title, alt title and author', () {
-      expect(searchHymns('amazing').map((h) => h.id), contains('amazing-grace'));
-      expect(searchHymns('نعمة').map((h) => h.id), contains('amazing-grace-ar'));
+      expect(
+        searchHymns('amazing').map((h) => h.id),
+        contains('amazing-grace'),
+      );
+      expect(
+        searchHymns('نعمة').map((h) => h.id),
+        contains('amazing-grace-ar'),
+      );
       expect(searchHymns('heber').single.id, 'holy-holy-holy');
       expect(searchHymns(''), isEmpty);
     });
@@ -64,7 +70,10 @@ void main() {
       expect(lb.every((a) => a.countryCode == 'LB'), isTrue);
       final worship = curatedArtists(worship: true);
       expect(worship.every((a) => a.worship), isTrue);
-      expect(curatedArtists(query: 'fai').map((a) => a.name), contains('Fairuz'));
+      expect(
+        curatedArtists(query: 'fai').map((a) => a.name),
+        contains('Fairuz'),
+      );
     });
   });
 
@@ -98,24 +107,35 @@ void main() {
 
     test('presets', () {
       expect(
-        filterHistory(all, range: HistoryRange.today, now: now).map((x) => x.id),
+        filterHistory(
+          all,
+          range: HistoryRange.today,
+          now: now,
+        ).map((x) => x.id),
         ['1'],
       );
       expect(
-        filterHistory(all, range: HistoryRange.last7, now: now).map((x) => x.id),
+        filterHistory(
+          all,
+          range: HistoryRange.last7,
+          now: now,
+        ).map((x) => x.id),
         ['1', '2'],
       );
       expect(
-        filterHistory(all, range: HistoryRange.last30, now: now).map((x) => x.id),
+        filterHistory(
+          all,
+          range: HistoryRange.last30,
+          now: now,
+        ).map((x) => x.id),
         ['1', '2', '3'],
       );
     });
 
     test('text query and custom range', () {
-      expect(
-        filterHistory(all, query: 'adele', now: now).map((x) => x.id),
-        ['2'],
-      );
+      expect(filterHistory(all, query: 'adele', now: now).map((x) => x.id), [
+        '2',
+      ]);
       final custom = filterHistory(
         all,
         range: HistoryRange.custom,

@@ -27,16 +27,17 @@ class AppTheme {
           ? GoogleFonts.cairoTextTheme(text)
           : GoogleFonts.interTextTheme(text);
     }
-    final scheme = ColorScheme.fromSeed(
-      seedColor: c.accent,
-      brightness: brightness,
-    ).copyWith(
-      primary: c.accent,
-      onPrimary: c.onAccent,
-      surface: c.surface,
-      onSurface: c.text,
-      error: c.danger,
-    );
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: c.accent,
+          brightness: brightness,
+        ).copyWith(
+          primary: c.accent,
+          onPrimary: c.onAccent,
+          surface: c.surface,
+          onSurface: c.text,
+          error: c.danger,
+        );
     return base.copyWith(
       colorScheme: scheme,
       scaffoldBackgroundColor: c.bg,

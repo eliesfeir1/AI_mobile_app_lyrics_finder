@@ -32,6 +32,11 @@ class CatalogRepository {
 
   static const _countryCacheKey = 'artist_country_cache';
 
+  /// Max new MusicBrainz lookups per search (it is rate limited to 1/s).
+  static const _maxCountryLookups = 4;
+
+  // ------------------------------------------------------------- artists
+
   Future<List<Artist>> findArtists({
     required String query,
     required Category category,
@@ -45,8 +50,11 @@ class CatalogRepository {
     };
 
     if (category == Category.worship) {
-      final curated =
-          curatedArtists(countryCode: countryCode, worship: true, query: q);
+      final curated = curatedArtists(
+        countryCode: countryCode,
+        worship: true,
+        query: q,
+      );
       if (curated.isNotEmpty || q.isEmpty) return curated;
       // Fall back to a normal search with a worship hint.
       return _typedSearch('$q worship', countryCode);
@@ -59,26 +67,63 @@ class CatalogRepository {
     if (worshipFlag == false) {
       final worshipNames = kPopularArtists
           .where((a) => a.worship)
-          .map((a) => a.name.toLowerCase())
+          .map((a) => normalizeName(a.name))
           .toSet();
       return typed
-          .where((a) => !worshipNames.contains(a.name.toLowerCase()))
+          .where((a) => !worshipNames.contains(normalizeName(a.name)))
           .toList();
     }
     return typed;
   }
 
+  /// Typed artist search. Deezer finds the artists (with photos and ids); with
+  /// a country selected they are filtered by country, and MusicBrainz plus the
+  /// curated list add artists Deezer ranks lower.
   Future<List<Artist>> _typedSearch(String q, String? countryCode) async {
     if (countryCode == null) return _deezer.searchArtists(q);
-    final curated = curatedArtists(countryCode: countryCode, query: q);
-    final fromMb = await _mb.searchArtists(q, countryCode);
-    final seen = <String>{};
-    final out = <Artist>[];
-    for (final a in [...curated, ...fromMb]) {
-      if (seen.add(a.name.toLowerCase())) out.add(a);
+
+    final resolver = _CountryResolver(_prefs, _mb);
+    List<Artist> fromDeezer = const [];
+    try {
+      fromDeezer = await _deezer.searchArtists(q, limit: 15);
+    } on ApiException {
+      // Still try the other sources below.
     }
-    return out;
+    final inCountry = <Artist>[];
+    for (final a in fromDeezer) {
+      final c = await resolver.countryOf(a.name);
+      if (c == countryCode) inCountry.add(a.copyWith(countryCode: c));
+    }
+    await resolver.save();
+
+    var fromMb = const <Artist>[];
+    try {
+      fromMb = await _mb.searchArtists(q, countryCode);
+    } on ApiException {
+      // Optional source.
+    }
+    final curated = curatedArtists(countryCode: countryCode, query: q);
+
+    // Merge, preferring entries that already have a photo / Deezer id.
+    final byName = <String, Artist>{};
+    for (final a in [...inCountry, ...curated, ...fromMb]) {
+      final k = normalizeName(a.name);
+      final old = byName[k];
+      if (old == null) {
+        byName[k] = a;
+      } else {
+        byName[k] = old.copyWith(
+          imageUrl: old.imageUrl ?? a.imageUrl,
+          id: old.id ?? a.id,
+          countryCode: old.countryCode ?? a.countryCode,
+          worship: old.worship || a.worship,
+        );
+      }
+    }
+    return byName.values.toList();
   }
+
+  // --------------------------------------------------------------- songs
 
   /// Search songs by name only (any artist). Optional filters narrow results.
   Future<List<Song>> findSongs({
@@ -88,39 +133,137 @@ class CatalogRepository {
   }) async {
     final q = query.trim();
     if (q.isEmpty) return const [];
-    final hymns = category == Category.pop
+    final hymns = category == Category.pop || countryCode != null
         ? <Song>[]
         : searchHymns(q).map((h) => h.toSong()).toList();
-    if (category == Category.worship && countryCode != null) {
-      // Bundled hymns have no country; only show them for unfiltered search.
-      hymns.clear();
-    }
     var tracks = await _deezer.searchTracks(
       category == Category.worship ? '$q worship' : q,
     );
     if (countryCode != null) {
-      tracks = await _filterByCountry(tracks, countryCode);
+      tracks = await _filterSongsByCountry(tracks, countryCode);
     }
     return [...hymns, ...tracks];
   }
 
-  /// Songs of one artist, optionally filtered by a song name.
+  /// Songs of one artist, optionally narrowed by a song name.
+  ///
+  /// Combines the artist's top tracks with several searches so the list is as
+  /// complete as a search by song name would be.
   Future<List<Song>> artistSongs(String artist, String query) async {
+    final q = query.trim();
+    final qNorm = normalizeName(q);
+
     final hymns = kHymns
-        .where((h) =>
-            h.author.toLowerCase() == artist.toLowerCase() &&
-            (query.trim().isEmpty ||
-                h.title.toLowerCase().contains(query.trim().toLowerCase())))
+        .where(
+          (h) =>
+              sameArtist(h.author, artist) &&
+              (q.isEmpty || normalizeName(h.title).contains(qNorm)),
+        )
         .map((h) => h.toSong())
         .toList();
-    final tracks = await _deezer.searchTracks(query, artist: artist);
-    final lower = artist.toLowerCase();
-    final exact = tracks.where((t) => t.artist.toLowerCase() == lower).toList();
-    return [...hymns, if (exact.isNotEmpty) ...exact else ...tracks];
+
+    Artist? deezerArtist;
+    try {
+      deezerArtist = await _deezer.findArtist(artist);
+    } on ApiException {
+      deezerArtist = null;
+    }
+    final fallbackImage = deezerArtist?.imageUrl;
+    final name = artist;
+
+    // Run every source at once; a source that fails is skipped.
+    var failures = 0;
+    Future<List<Song>> safe(Future<List<Song>> f) async {
+      try {
+        return await f;
+      } on ApiException {
+        failures++;
+        return const [];
+      }
+    }
+
+    final combined = q.isEmpty ? name : '$name $q';
+    final results = await Future.wait([
+      if (deezerArtist?.id != null)
+        safe(_deezer.artistTop(deezerArtist!.id!)).then(
+          (list) => q.isEmpty
+              ? list
+              : list
+                    .where((s) => normalizeName(s.title).contains(qNorm))
+                    .toList(),
+        ),
+      safe(_deezer.searchTracks(combined, limit: 100)),
+      safe(_deezer.searchTracks(combined, limit: 100, index: 100)),
+      if (q.isNotEmpty) safe(_deezer.searchTracks(q, limit: 100)),
+    ]);
+
+    if (failures > 0 && failures == results.length && hymns.isEmpty) {
+      throw ApiException('All song sources failed');
+    }
+
+    final seen = <String>{};
+    final out = <Song>[...hymns];
+    seen.addAll(hymns.map((h) => h.key));
+    for (final list in results) {
+      for (final s in list) {
+        if (!sameArtist(s.artist, artist)) continue;
+        if (seen.add(s.key)) {
+          out.add(
+            s.imageUrl == null && fallbackImage != null
+                ? Song(
+                    title: s.title,
+                    artist: s.artist,
+                    countryCode: s.countryCode,
+                    imageUrl: fallbackImage,
+                    durationSec: s.durationSec,
+                  )
+                : s,
+          );
+        }
+      }
+    }
+    return out;
   }
 
-  Map<String, String> _loadCountryCache() {
-    final raw = _prefs.getString(_countryCacheKey);
+  /// Keeps only tracks whose artist is from [code].
+  Future<List<Song>> _filterSongsByCountry(
+    List<Song> tracks,
+    String code,
+  ) async {
+    final resolver = _CountryResolver(_prefs, _mb);
+    final result = <Song>[];
+    for (final t in tracks) {
+      final c = await resolver.countryOf(t.artist);
+      if (c == code) {
+        result.add(
+          Song(
+            title: t.title,
+            artist: t.artist,
+            countryCode: c,
+            imageUrl: t.imageUrl,
+            durationSec: t.durationSec,
+          ),
+        );
+      }
+    }
+    await resolver.save();
+    return result;
+  }
+}
+
+/// Finds the country of an artist: curated list → cache → MusicBrainz (a few
+/// new lookups per search, then cached on the device).
+class _CountryResolver {
+  _CountryResolver(this._prefs, this._mb) : _cache = _load(_prefs);
+
+  final SharedPreferences _prefs;
+  final MusicBrainzApi _mb;
+  final Map<String, String> _cache;
+  int _lookups = 0;
+  bool _dirty = false;
+
+  static Map<String, String> _load(SharedPreferences p) {
+    final raw = p.getString(CatalogRepository._countryCacheKey);
     if (raw == null) return {};
     try {
       return Map<String, String>.from(jsonDecode(raw) as Map);
@@ -129,36 +272,30 @@ class CatalogRepository {
     }
   }
 
-  /// Keeps only tracks whose artist is from [countryCode]. Looks up at most a
-  /// few new artists per search (MusicBrainz is rate limited) and caches them.
-  Future<List<Song>> _filterByCountry(List<Song> tracks, String code) async {
-    final cache = _loadCountryCache();
-    final curated = {
-      for (final a in kPopularArtists)
-        if (a.countryCode != null) a.name.toLowerCase(): a.countryCode!,
-    };
-    var lookups = 0;
-    final result = <Song>[];
-    for (final t in tracks) {
-      final name = t.artist.toLowerCase();
-      var c = cache[name] ?? curated[name];
-      if (c == null && lookups < 6) {
-        lookups++;
-        c = await _mb.countryOf(t.artist) ?? '';
-        cache[name] = c;
-      }
-      if (c == code) {
-        result.add(Song(
-          title: t.title,
-          artist: t.artist,
-          countryCode: c,
-          imageUrl: t.imageUrl,
-          durationSec: t.durationSec,
-        ));
-      }
-    }
-    await _prefs.setString(_countryCacheKey, jsonEncode(cache));
-    return result;
+  static final _curated = {
+    for (final a in kPopularArtists)
+      if (a.countryCode != null) normalizeName(a.name): a.countryCode!,
+  };
+
+  Future<String?> countryOf(String artist) async {
+    final key = normalizeName(artist);
+    if (key.isEmpty) return null;
+    final known = _curated[key] ?? _cache[key];
+    if (known != null) return known.isEmpty ? null : known;
+    if (_lookups >= CatalogRepository._maxCountryLookups) return null;
+    _lookups++;
+    final c = await _mb.countryOf(artist) ?? '';
+    _cache[key] = c;
+    _dirty = true;
+    return c.isEmpty ? null : c;
+  }
+
+  Future<void> save() async {
+    if (!_dirty) return;
+    await _prefs.setString(
+      CatalogRepository._countryCacheKey,
+      jsonEncode(_cache),
+    );
   }
 }
 
